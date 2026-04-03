@@ -1,0 +1,55 @@
+services:
+  ssu-bench-backend:
+    build: .
+    container_name: ssu-bench-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - ssu-bench
+
+  db:
+    image: postgres
+    container_name: ssu-bench-db
+    restart: always
+    ports:
+      - "6000:5432"
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USERNAME=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - PGDATA=/var/lib/postgresql/data
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - ssu-bench
+
+  liquibase:
+    image: liquibase/liquibase
+    depends_on:
+      - db
+    command:
+      - --searchPath=/liquibase/changesets
+      - --changelog-file=master.yaml
+      - --driver=org.postgresql.Driver
+      - --url=jdbc:postgresql://db:5432/${DB_NAME}
+      - --username=${DB_USERNAME}
+      - --password=${DB_PASSWORD}
+      - update
+    volumes:
+      - ./migrations:/liquibase/changesets
+    networks:
+      - ssu-bench
+
+volumes:
+  db-data:
+
+networks:
+  ssu-bench:
